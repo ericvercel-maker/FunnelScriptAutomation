@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Script Automation</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23065fd4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polygon points='22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3'/></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Light Theme Only */
+            --bg-body: #ffffff;
+            --bg-card: #ffffff;
+            --text-main: #111827;
+            --text-muted: #6b7280;
+            
+            /* GLOBAL BLUE */
+            --primary: #065fd4;
+            --primary-hover: #054fb1;
+            --ring: rgba(6, 95, 212, 0.2);
+            
+            --border: #e5e7eb;
+            --input-bg: #f9fafb;
+            --output-bg: #f8fafc;
+            --output-border: #e2e8f0;
+            
+            --error: #ef4444;
+            --success: #10b981;
+            
+            /* COMPACT SPACING VARIABLES */
+            --input-height: 42px; 
+            --radius: 10px;       
+            --space-y: 16px;      
+        }
+        * { box-sizing: border-box; } 
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            padding: 40px 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .app-wrapper {
+            width: 100%;
+            max-width: 720px; 
+            background: transparent;
+            margin: 0 auto;
+        }
+
+        .header {
+            padding: 10px 0 20px 0; 
+            display: flex;
+            align-items: center;
+        }
+
+        .progress-container { 
+            height: 4px; 
+            background: #f3f4f6; 
+            width: 100%; 
+            border-radius: 2px; 
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: var(--primary);
+            width: 33.33%;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .step-content { 
+            display: none; 
+            opacity: 0; 
+            animation: fadeIn 0.4s forwards; 
+        }
+        .step-content.active { display: block; }
+        @keyframes fadeIn { to { opacity: 1; } }
+        
+        h2 { margin-top: 0; font-size: 1.25rem; letter-spacing: -0.02em; margin-bottom: 8px; }
+        .step-desc { color: var(--text-muted); margin-bottom: 20px; font-size: 0.9rem; }
+        
+        /* Compact Context Box */
+        .step-context {
+            font-style: italic;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            background: var(--input-bg);
+            padding: 12px 16px;
+            border-radius: var(--radius);
+            margin-bottom: 24px;
+            border-left: 3px solid var(--primary);
+        }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+        
+        .form-group { margin-bottom: var(--space-y); }
+        
+        /* Consistent Label Styling */
+        label { 
+            display: block; 
+            font-size: 0.85rem; 
+            font-weight: 600; 
+            margin-bottom: 6px; 
+            color: var(--text-main); 
+            text-align: left;
+        }
+        .help-text {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* --- COMPACT INPUTS --- */
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            width: 100%;
+        }
+        input, select {
+            width: 100%;
+            padding: 0 14px;
+            padding-right: 40px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            background: var(--input-bg); 
+            color: var(--text-main);
+            font-family: inherit;
+            height: var(--input-height); 
+            font-size: 0.95rem;
+            transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+        }
+        select {
+            padding-right: 50px;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 14px;
+        }
+        
+        /* --- CHECKMARK LOGIC (Dynamic) --- */
+        .check-icon {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background-color: transparent; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+        .input-wrapper select ~ .check-icon { right: 30px; }
+        
+        .check-icon svg {
+            width: 12px; height: 12px;
+            stroke: white; stroke-width: 3; fill: none;
+            stroke-linecap: round; stroke-linejoin: round;
+            opacity: 0;
+        }
+        
+        .input-wrapper.filled .check-icon {
+            background-color: var(--success);
+            transform: translateY(-50%) scale(1);
+        }
+        .input-wrapper.filled .check-icon svg { opacity: 1; }
+        
+        input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--ring); background: #fff; }
+        input.error, select.error { border-color: var(--error); background: #fff1f2; }
+        
+        .hidden { display: none; }
+        .custom-input-wrapper { margin-top: 8px; animation: slideDown 0.3s ease; }
+        .input-row { display: flex; gap: 8px; width: 100%; }
+        .input-row .input-wrapper { flex-grow: 1; }
+        
+        .btn-small {
+            white-space: nowrap; padding: 0 16px;
+            background: var(--primary);
+            color: white;
+            border: none; border-radius: var(--radius);
+            cursor: pointer; font-size: 0.85rem; font-weight: 500;
+            height: var(--input-height);
+            transition: background-color 0.2s;
+        }
+        .btn-small:hover { background: var(--primary-hover); }
+        
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- COMPACT OUTPUT CARDS --- */
+        .output-card {
+            background: var(--output-bg);
+            border: 1px solid var(--output-border);
+            border-radius: var(--radius);
+            padding: 16px 20px; 
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start; /* Ensure left alignment */
+        }
+        .output-label {
+            font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+            color: var(--primary);
+            display: block; letter-spacing: 0.05em;
+        }
+        .generated-text { line-height: 1.6; font-size: 0.95rem; color: #374151; width: 100%; }
+        
+        /* --- STATUS CHECKMARK (For "With this ad copy") --- */
+        .status-checkmark {
+            height: 24px; width: 24px; border-radius: 50%;
+            background-color: #e5e7eb; /* Gray default */
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+            transition: all 0.3s ease;
+        }
+        .status-checkmark svg {
+            width: 14px; height: 14px; stroke: white; stroke-width: 3; fill: none;
+            stroke-linecap: round; stroke-linejoin: round;
+            opacity: 0; /* Hidden default */
+            transition: opacity 0.3s ease;
+        }
+        /* Active State (Green) */
+        .status-checkmark.active {
+            background-color: var(--success);
+        }
+        .status-checkmark.active svg {
+            opacity: 1;
+        }
+
+        /* --- HEADER ROW (Replaces absolute positioning) --- */
+        .card-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 12px;
+        }
+
+        .copy-btn {
+            background: #ffffff; 
+            border: 1px solid var(--border);
+            color: var(--text-main); 
+            font-size: 0.7rem; 
+            font-weight: 600;
+            padding: 6px 14px; 
+            border-radius: 6px; 
+            cursor: pointer;
+            margin: 0;
+            transition: border-color 0.2s, color 0.2s, background-color 0.2s;
+        }
+        .copy-btn:hover { border-color: var(--primary); color: var(--primary); background: #f0f9ff; }
+
+        /* --- SEARCH SECTION --- */
+        .search-section {
+            margin-top: 4px;
+            text-align: left;
+        }
+        
+        .search-phrase-box {
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 0 14px;
+            height: var(--input-height);
+            display: flex;
+            align-items: center;
+            justify-content: flex-start; /* Left aligned */
+            gap: 10px;
+            margin: 0 0 16px 0; /* Space below */
+            width: 100%;
+        }
+        .search-icon svg { width: 16px; height: 16px; stroke: var(--text-muted); }
+        .highlight-text { color: var(--text-main); font-weight: 500; } 
+        
+        .verification-buttons {
+            display: flex;
+            justify-content: flex-start; /* Left aligned */
+            gap: 12px;
+        }
+        
+        .btn-verify {
+            min-width: 80px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: white;
+            font-weight: 500;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s; 
+            text-transform: lowercase;
+        }
+        .btn-verify:hover { box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        
+        .btn-verify.no:hover { border-color: var(--error); color: var(--error); background: #fef2f2; }
+        .btn-verify.no.active { background: var(--error); color: white; border-color: var(--error); }
+        
+        .btn-verify.yes:hover { border-color: var(--success); color: var(--success); background: #ecfdf5; }
+        .btn-verify.yes.active { background: var(--success); color: white; border-color: var(--success); }
+
+        /* --- FOOTER --- */
+        .footer {
+            padding: 0;
+            border-top: none;
+            display: flex; 
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 30px; 
+        }
+        #step1 ~ .footer, #step2 ~ .footer {
+            justify-content: space-between; 
+        }
+        .footer.final-step {
+            justify-content: flex-start;
+        }
+        
+        .btn { 
+            padding: 0 24px;
+            height: 44px; 
+            border-radius: var(--radius); 
+            font-weight: 600; 
+            cursor: pointer; 
+            border: none; 
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s, box-shadow 0.2s, color 0.2s;
+        }
+        
+        .btn-prev { background: transparent; color: var(--text-muted); padding-left: 0; }
+        .btn-prev:hover:not(:disabled) { color: var(--text-main); background: transparent; text-decoration: underline; }
+        .btn-prev:disabled { opacity: 0; pointer-events: none; }
+        
+        .footer.final-step .btn-prev { order: 2; margin-left: 12px; padding-left: 14px; }
+        .footer.final-step .btn-restart { order: 1; }
+
+        .btn-next { 
+            background: var(--primary); 
+            color: white; 
+            box-shadow: 0 4px 6px -1px rgba(6, 95, 212, 0.2);
+        }
+        .btn-next:hover { 
+            background: var(--primary-hover); 
+            box-shadow: 0 6px 12px -2px rgba(6, 95, 212, 0.3);
+        }
+        .btn-next:active { transform: translateY(1px); }
+        
+        .btn-restart { 
+            background: var(--primary); 
+            color: white; 
+        }
+        .btn-restart:hover { background: var(--primary-hover); }
+        .btn-restart:active { transform: translateY(1px); }
+        
+        /* --- TOAST --- */
+        #toast {
+            visibility: hidden;
+            min-width: auto;
+            background-color: var(--primary);
+            color: #fff;
+            text-align: center;
+            border-radius: 50px;
+            padding: 12px 24px;
+            position: fixed;
+            z-index: 100;
+            left: 50%;        
+            bottom: 30px; 
+            right: auto;
+            transform: translateX(-50%) translateY(20px); 
+            box-shadow: 0 10px 25px -5px rgba(6, 95, 212, 0.5);
+            font-weight: 600;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        
+        #toast.show { 
+            visibility: visible; 
+            opacity: 1; 
+            transform: translateX(-50%) translateY(0); 
+        }
+
+        #toast.error-toast {
+            background-color: var(--error);
+            box-shadow: 0 10px 25px -5px rgba(239, 68, 68, 0.5);
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-wrapper">
+    <div class="header">
+        <div class="progress-container"><div class="progress-bar" id="progress"></div></div>
+    </div>
+
+    <form id="scriptForm">
+        <div class="step-content active" id="step1">
+            <div class="form-group">
+                <label>I am targeting a/an : </label>
+                <div class="input-wrapper">
+                    <input type="text" id="who" class="required" placeholder="Who ->">
+                    <span class="check-icon"><svg viewBox="0 0 24 24"><path d="M4.5 12.75l6 6 9-13.5"></path></svg></span>
+                </div>
+                <p class="help-text">Examples: Funnel Hacker, Business Owner, etc.</p>
+            </div>
+            
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Who is interested in :</label>
+                    <div class="input-wrapper">
+                        <select id="ingSelect" class="required">
+                            <option value="" disabled selected>Select an action...</option>
+                            <option value="Buying">Buying</option>
+                            <option value="Stopping">Stopping</option>
+                            <option value="Growing">Growing</option>
+                            <option value="Increasing">Increasing</option>
+                            <option value="Eliminating">Eliminating</option>
+                            <option value="Losing">Losing</option>
+                            <option value="Gaining">Gaining</option>
+                            <option value="Reducing">Reducing</option>
+                            <option value="Learning">Learning</option>
+                            <option value="Fighting">Fighting</option>
+                            <option value="Recovering">Recovering</option>
+                            <option value="Saving">Saving</option>
+                            <option value="Improving">Improving</option>
+                            <option value="Getting">Getting</option>
+                            <option value="other_custom">Other (Type Custom)</option>
+                        </select>
+                        <span class="check-icon"><svg viewBox="0 0 24 24"><path d="M4.5 12.75l6 6 9-13.5"></path></svg></span>
+                    </div>
+                    <div id="customIngWrapper" class="hidden custom-input-wrapper">
+                        <div class="input-row">
+                            <div class="input-wrapper">
+                                <input type="text" id="ingCustom" placeholder="Type your action (e.g. Scaling)...">
+                                <span class="check-icon"><svg viewBox="0 0 24 24"><path d="M4.5 12.75l6 6 9-13.5"></path></svg></span>
+                            </div>
+                            <button type="button" id="addCustomBtn" class="btn-small">Add</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Their </label>
+                    <div class="input-wrapper">
+                        <input type="text" id="what" class="required" placeholder="What ->">
+                        <span class="check-icon"><svg viewBox="0 0 24 24"><path d="M4.5 12.75l6 6 9-13.5"></path></svg></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="search-section">
+                <label>Does this keyword phrase show up in predictive search?</label>
+                
+                <div class="search-phrase-box">
+                    <span class="search-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    </span>
+                    <div class="generated-text" style="color: var(--text-muted); font-size: 0.95rem;">
+                         how to <span id="val_phrase">[action] [topic]</span>
+                    </div>
+                </div>
+
+                <div class="verification-buttons">
+                    <button type="button" class="btn-verify no" onclick="toggleVerify(this, 'no')">
+                        <span class="icon">✕</span> no
+                    </button>
+                    <button type="button" class="btn-verify yes" onclick="toggleVerify(this, 'yes')">
+                        <span class="icon">✓</span> yes
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="step-content" id="step2">
+            <p class="step-context" id="ovpContext">... and since I'm a/an [Who] who is interested in [Action] [Topic] ...</p>
+            
+            <div class="form-group">
+                <label>I would definitely buy/buy into a :</label>
+                <div class="input-wrapper">
+                    <select id="mechSelect" class="required">
+                        <option value="" disabled selected>Thing..</option>
+                        <option value="Training Course">Training Course</option>
+                        <option value="Book">Book</option>
+                        <option value="Audiobook">Audiobook</option>
+                        <option value="Video Series">Video Series</option>
+                        <option value="Master Class">Master Class</option>
+                        <option value="Case Study">Case Study</option>
+                        <option value="Boot Camp">Boot Camp</option>
+                        <option value="Workshop">Workshop</option>
+                        <option value="Mastermind">Mastermind</option>
+                        <option value="Webinar">Webinar</option>
+                        <option value="Guide">Guide</option>
+                        <option value="Free Report">Free Report</option>
+                        <option value="Free Webinar">Free Webinar</option>
+                        <option value="Free Guide">Free Guide</option>
+                        <option value="Free Resource">Free Resource</option>
+                        <option value="other_custom">Other (Type Custom)</option>
+                    </select>
+                    <span class="check-icon"><svg viewBox="0 0 24 24"><path d="M4.5 12.75l6 6 9-13.5"></path></svg></span>
+                </div>
+                <div id="customMechWrapper" class="hidden custom-input-wrapper">
+                    <div class="input-row">
+                        <div class="input-wrapper">
+                            <input type="text" id="mechCustom" placeholder="Type custom mechanism...">
+                            <span class="check-icon"><svg viewBox="0 0 24 24"><path d="M4.5 12.75l6 6 9-13.5"></path></svg></span>
+                        </div>
+                        <button type="button" id="addMechBtn" class="btn-small">Add</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>That promised to give me :</label>
+                <div class="input-wrapper">
+                    <select id="thingSelect" class="required">
+                        <option value="" disabled selected>Offer...</option>
+                        <option value="Tips">Tips</option>
+                        <option value="Secrets">Secrets</option>
+                        <option value="Techniques">Techniques</option>
+                        <option value="Ways">Ways</option>
+                        <option value="Strategies">Strategies</option>
+                        <option value="other_custom">Other (Type Custom)</option>
+                    </select>
+                    <span class="check-icon"><svg viewBox="0 0 24 24"><path d="M4.5 12.75l6 6 9-13.5"></path></svg></span>
+                </div>
+                <div id="customThingWrapper" class="hidden custom-input-wrapper">
+                    <div class="input-row">
+                        <div class="input-wrapper">
+                            <input type="text" id="thingCustom" placeholder="Type custom deliverable...">
+                            <span class="check-icon"><svg viewBox="0 0 24 24"><path d="M4.5 12.75l6 6 9-13.5"></path></svg></span>
+                        </div>
+                        <button type="button" id="addThingBtn" class="btn-small">Add</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>That I could use to :</label>
+                <div class="input-wrapper">
+                    <input type="text" id="result" class="required" placeholder="Specific Result...">
+                    <span class="check-icon"><svg viewBox="0 0 24 24"><path d="M4.5 12.75l6 6 9-13.5"></path></svg></span>
+                </div>
+            </div>
+
+            <div class="output-card">
+                <div style="display:flex; align-items:center; gap: 8px; margin-bottom: 8px; width:100%;">
+                    <span class="output-label" style="margin:0">With this ad copy</span>
+                    
+                    <span id="adCopyCheckmark" class="status-checkmark">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M4.5 12.75l6 6 9-13.5"></path>
+                        </svg>
+                    </span>
+                </div>
+                <div class="generated-text" id="powerStatementPreview">
+                </div>
+            </div>
+        </div>
+
+        <div class="step-content" id="step3">
+            <h2>Ad copy</h2>
+            
+            <div class="output-card">
+                <div class="card-header-row">
+                    <span class="output-label" style="margin:0">Voiceover script</span>
+                    <button type="button" class="copy-btn" onclick="copyText('qHook')">Copy</button>
+                </div>
+                <div class="generated-text" id="qHook"></div>
+            </div>
+            
+            <div class="output-card">
+                <div class="card-header-row">
+                    <span class="output-label" style="margin:0">Funnel headline</span>
+                    <button type="button" class="copy-btn" onclick="copyText('h1')">Copy</button>
+                </div>
+                <div class="generated-text" id="h1"></div>
+            </div>
+        </div>
+
+    </form>
+
+    <div class="footer">
+        <button type="button" class="btn btn-prev" id="prevBtn" onclick="changeStep(-1)" disabled>Back</button>
+        <button type="button" class="btn btn-next" id="nextBtn" onclick="changeStep(1)">Next Step</button>
+        <button type="button" class="btn btn-restart" id="restartBtn" onclick="jumpToStep(0)" style="display: none;">Start Over</button>
+    </div>
+</div>
+
+<div id="toast">Copied to clipboard!</div>
+
+<script>
+    let currentStep = 0;
+    const steps = document.querySelectorAll(".step-content");
+    const progressFill = document.getElementById("progress");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const footer = document.querySelector('.footer');
+
+    // --- ELEMENTS ---
+    const ingSelect = document.getElementById('ingSelect');
+    const customIngWrapper = document.getElementById('customIngWrapper');
+    const ingCustom = document.getElementById('ingCustom');
+    const addCustomBtn = document.getElementById('addCustomBtn');
+
+    const mechSelect = document.getElementById('mechSelect');
+    const customMechWrapper = document.getElementById('customMechWrapper');
+    const mechCustom = document.getElementById('mechCustom');
+    const addMechBtn = document.getElementById('addMechBtn');
+    
+    const thingSelect = document.getElementById('thingSelect');
+    const customThingWrapper = document.getElementById('customThingWrapper');
+    const thingCustom = document.getElementById('thingCustom');
+    const addThingBtn = document.getElementById('addThingBtn');
+
+    function setupDropdownLogic(selectEl, wrapperEl, inputEl, btnEl) {
+        selectEl.addEventListener('change', function() {
+            toggleCheckmark(this);
+            if(this.value === 'other_custom') {
+                wrapperEl.classList.remove('hidden');
+                inputEl.focus();
+            } else {
+                wrapperEl.classList.add('hidden');
+                inputEl.value = '';
+                toggleCheckmark(inputEl);
+                updateScripts();
+            }
+        });
+
+        btnEl.addEventListener('click', function() {
+            const val = inputEl.value.trim();
+            if(!val) {
+                showToast("Please type a value first", true);
+                return;
+            }
+            const newOption = document.createElement('option');
+            newOption.value = val; newOption.text = val;
+            const lastOption = selectEl.lastElementChild;
+            selectEl.insertBefore(newOption, lastOption);
+            selectEl.value = val;
+            selectEl.dispatchEvent(new Event('change'));
+            showToast(`Added "${val}" to list`);
+        });
+    }
+
+    setupDropdownLogic(ingSelect, customIngWrapper, ingCustom, addCustomBtn);
+    setupDropdownLogic(mechSelect, customMechWrapper, mechCustom, addMechBtn);
+    setupDropdownLogic(thingSelect, customThingWrapper, thingCustom, addThingBtn);
+
+    const verbMap = {
+        "buying": "Buy", "stopping": "Stop", "growing": "Grow", "increasing": "Increase",
+        "eliminating": "Eliminate", "losing": "Lose", "gaining": "Gain", "reducing": "Reduce",
+        "learning": "Learn", "fighting": "Fight", "recovering": "Recover", "saving": "Save",
+        "improving": "Improve", "getting": "Get", "loving": "Love", "hating": "Hate",
+        "dating": "Date", "caring": "Care", "sharing": "Share", "marrying": "Marry",
+        "trusting": "Trust", "liking": "Like", "wishing": "Wish", "kissing": "Kiss",
+        "hugging": "Hug", "missing": "Miss", "forgiving": "Forgive", "scaling": "Scale",
+        "managing": "Manage", "leading": "Lead", "hiring": "Hire", "firing": "Fire",
+        "promoting": "Promote", "investing": "Invest", "selling": "Sell", "closing": "Close",
+        "negotiating": "Negotiate", "marketing": "Market", "advertising": "Advertise",
+        "planning": "Plan", "organizing": "Organize", "monetizing": "Monetize",
+        "automating": "Automate", "optimizing": "Optimize", "publishing": "Publish",
+        "launching": "Launch", "creating": "Create", "making": "Make", "building": "Build",
+        "designing": "Design", "writing": "Write", "drawing": "Draw", "painting": "Paint",
+        "cooking": "Cook", "fixing": "Fix", "cleaning": "Clean", "driving": "Drive",
+        "using": "Use", "running": "Run", "walking": "Walk", "jumping": "Jump",
+        "swimming": "Swim", "flying": "Fly", "moving": "Move", "dancing": "Dance",
+        "sleeping": "Sleep", "eating": "Eat", "traveling": "Travel", "thinking": "Think",
+        "reading": "Read", "teaching": "Teach", "speaking": "Speak", "talking": "Talk",
+        "listening": "Listen", "watching": "Watch", "helping": "Help", "inspiring": "Inspire",
+        "analyzing": "Analyze", "taking": "Take", "giving": "Give", "living": "Live",
+        "coming": "Come", "becoming": "Become", "chasing": "Chase", "choosing": "Choose",
+        "rising": "Rise", "raising": "Raise", "winning": "Win", "beginning": "Begin",
+        "putting": "Put", "setting": "Set", "cutting": "Cut", "hitting": "Hit", "sitting": "Sit"
+    };
+
+    function getBaseVerb(ingWord) {
+        if (!ingWord) return "";
+        const original = ingWord.trim();
+        const lower = original.toLowerCase();
+
+        if (verbMap[lower]) {
+            return verbMap[lower];
+        }
+
+        if (lower.endsWith("ing")) {
+            let base = original.slice(0, -3);
+            if (base.length > 3) {
+                const lastChar = base.slice(-1);
+                const secondLastChar = base.slice(-2, -1);
+                if (lastChar === secondLastChar && !['s', 'l', 'f', 'z'].includes(lastChar.toLowerCase())) {
+                    base = base.slice(0, -1);
+                }
+            }
+            return base;
+        }
+        return original;
+    }
+
+    function toggleCheckmark(inputElement) {
+        const wrapper = inputElement.closest('.input-wrapper');
+        if (!wrapper) return;
+        
+        let isFilled = inputElement.value.trim() !== '';
+        if(inputElement.tagName === 'SELECT' && (inputElement.value === 'other_custom' || inputElement.value === '')) {
+             isFilled = false;
+        }
+
+        if (isFilled) {
+            wrapper.classList.add('filled');
+            inputElement.classList.remove('error');
+        } else {
+            wrapper.classList.remove('filled');
+        }
+    }
+
+    function toggleVerify(btn, type) {
+        document.querySelectorAll('.btn-verify').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    document.querySelectorAll('input, select').forEach(input => {
+        input.addEventListener('input', function() {
+            toggleCheckmark(this);
+            updateScripts();
+        });
+        if(input.tagName === 'SELECT') {
+             input.addEventListener('change', function() {
+                 toggleCheckmark(this);
+                 updateScripts();
+             });
+        }
+    });
+
+    function changeStep(n) {
+        if (n === 1 && !validateStep(currentStep)) return;
+        steps[currentStep].classList.remove("active");
+        currentStep = Math.max(0, Math.min(steps.length - 1, currentStep + n));
+        steps[currentStep].classList.add("active");
+        updateUI();
+        updateScripts();
+    }
+
+    function jumpToStep(n) {
+        steps[currentStep].classList.remove("active");
+        currentStep = n;
+        steps[currentStep].classList.add("active");
+        updateUI();
+        updateScripts();
+    }
+
+    function validateStep(index) {
+        let valid = true;
+        const currentStepEl = steps[index];
+        const requiredInputs = currentStepEl.querySelectorAll('.required');
+        
+        requiredInputs.forEach(input => {
+            if(input.offsetParent === null) return;
+            if (input.tagName === 'SELECT' && input.value === "") {
+                valid = false; input.classList.add('error');
+            }
+            else if (input.value.trim() === "") {
+                valid = false; input.classList.add('error');
+            }
+        });
+
+        if (!valid) {
+            showToast("Please fill required fields", true);
+            return false;
+        }
+
+        if (index === 0) {
+            const yesBtn = document.querySelector('.btn-verify.yes');
+            const noBtn = document.querySelector('.btn-verify.no');
+
+            if (noBtn && noBtn.classList.contains('active')) {
+                showToast("Please adjust inputs until they show in search.", true);
+                return false;
+            }
+            if (yesBtn && !yesBtn.classList.contains('active')) {
+                showToast("Please verify the search phrase first.", true);
+                return false;
+            }
+        }
+
+        return valid;
+    }
+
+    function updateUI() {
+        progressFill.style.width = ((currentStep + 1) / steps.length) * 100 + "%";
+        prevBtn.disabled = currentStep === 0;
+
+        if (currentStep === steps.length - 1) {
+            nextBtn.style.display = 'none';
+            restartBtn.style.display = 'block';
+            footer.classList.add('final-step');
+        } else {
+            nextBtn.style.display = 'block';
+            nextBtn.innerText = "Next Step";
+            restartBtn.style.display = 'none';
+            footer.classList.remove('final-step');
+        }
+    }
+
+    function getValue(selectId, customId, defaultTxt) {
+        const sel = document.getElementById(selectId);
+        const cust = document.getElementById(customId);
+        if(!sel || !cust) return defaultTxt;
+        
+        if(sel.value === 'other_custom') return cust.value || defaultTxt;
+        return sel.value || defaultTxt;
+    }
+
+    // --- SMART TITLE CASE (Lowers small words) ---
+    function toSmartTitleCase(str) {
+        if(!str) return "";
+        const minors = ["a", "an", "the", "and", "but", "or", "for", "nor", "on", "at", "to", "from", "by", "in", "of", "with"];
+        // Split by whitespace but keep delimiters if needed, here simple space split is fine for basic titles
+        return str.replace(/\w\S*/g, (txt, offset) => {
+            // Always capitalize first word (offset 0), otherwise check minors
+            if (offset > 0 && minors.includes(txt.toLowerCase())) {
+                return txt.toLowerCase();
+            }
+            return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();
+        });
+    }
+
+    // --- PRONOUN SWAPPER (My -> Their) ---
+    function swapToThirdPerson(text) {
+        if(!text) return "";
+        let s = text;
+        s = s.replace(/\bmy\b/gi, "their");
+        s = s.replace(/\bour\b/gi, "their");
+        s = s.replace(/\bmine\b/gi, "theirs");
+        s = s.replace(/\bme\b/gi, "them");
+        s = s.replace(/\bus\b/gi, "them");
+        s = s.replace(/\bwe\b/gi, "they");
+        return s;
+    }
+
+    // --- PRONOUN SWAPPER (My -> Your) ---
+    function swapToSecondPerson(text) {
+        if(!text) return "";
+        let s = text;
+        s = s.replace(/\bmy\b/gi, "your");
+        s = s.replace(/\bour\b/gi, "your");
+        s = s.replace(/\bmine\b/gi, "yours");
+        s = s.replace(/\bme\b/gi, "you");
+        s = s.replace(/\bus\b/gi, "you");
+        s = s.replace(/\bwe\b/gi, "you");
+        return s;
+    }
+
+    // --- SMART LOGIC ---
+    function updateScripts() {
+        const whoRaw = document.getElementById('who').value || "[Who]";
+        const whatRaw = document.getElementById('what').value || "[Topic]";
+        const resultRaw = document.getElementById('result').value || "[Result]";
+
+        const actionValueRaw = getValue('ingSelect', 'ingCustom', "[Action]");
+        const mechValueRaw = getValue('mechSelect', 'mechCustom', "[Mechanism]");
+        const thingValueRaw = getValue('thingSelect', 'thingCustom', "[Things]");
+        
+        const baseVerbRaw = getBaseVerb(actionValueRaw);
+
+        // 1. CLEAN TOPIC: Aggressively removes 'my', 'your', 'the', 'a' prefixes
+        let whatClean = whatRaw;
+        const prefixes = ["my ", "your ", "the ", "a ", "an "];
+        const lowerWhat = whatClean.trim().toLowerCase();
+        
+        for(let pre of prefixes) {
+            if(lowerWhat.startsWith(pre)) {
+                 whatClean = whatClean.trim().substring(pre.length).trim();
+                 break; 
+            }
+        }
+
+        const lower = (str) => str ? str.toLowerCase() : "";
+        
+        // 2. BETTER ARTICLES: Handles vowels more robustly
+        const getArticle = (word) => {
+            if (!word || word.startsWith("[")) return 'A/An';
+            const w = word.toLowerCase();
+            if(w.startsWith('uni') || w.startsWith('one')) return 'A'; // University, One
+            if(w.startsWith('hour') || w.startsWith('hon')) return 'An'; // Hour, Honest
+            return /^[aeiou]/i.test(word) ? 'An' : 'A';
+        };
+
+        const whoLower = lower(whoRaw);
+        const actionLower = lower(actionValueRaw);
+        const whatLower = lower(whatClean);
+        const mechLower = lower(mechValueRaw);
+        const thingLower = lower(thingValueRaw);
+        const verbLower = lower(baseVerbRaw);
+        const resultLower = lower(resultRaw);
+
+        // Update Search Phrase
+        const valPhrase = document.getElementById('val_phrase');
+        if(valPhrase) {
+             let searchTopic = whatRaw.trim();
+             if (!searchTopic.toLowerCase().startsWith("my ")) {
+                 searchTopic = "my " + searchTopic;
+             }
+             valPhrase.innerText = `${baseVerbRaw.toLowerCase()} ${searchTopic.toLowerCase()}`; 
+        }
+
+        // Update Context
+        const ovpContext = document.getElementById('ovpContext');
+        if(ovpContext) ovpContext.innerText = `... and since I'm ${getArticle(whoRaw).toLowerCase()} ${whoRaw} who is interested in ${actionValueRaw} my ${whatClean} ...`;
+        
+        // Update Power Statement (Third Person)
+        let resultThirdPerson = swapToThirdPerson(resultLower);
+        if(resultThirdPerson && !resultThirdPerson.trim().toLowerCase().startsWith('and')) {
+            resultThirdPerson = "and " + resultThirdPerson;
+        }
+
+        const powerText = `I am targeting ${getArticle(whoLower).toLowerCase()} ${whoLower} who is in the market for ${actionLower} their ${whatLower}. I plan on selling them on ${getArticle(mechLower).toLowerCase()} ${mechLower} that will give them ${thingLower} that they can use to ${verbLower} their ${whatLower} ${resultThirdPerson}.`;
+        
+        const powerPreview = document.getElementById('powerStatementPreview');
+        if(powerPreview) powerPreview.innerText = powerText;
+
+        // 3. FINAL SCRIPTS (Second Person)
+        // Swap pronouns (my -> your) and fix "and"
+        let resultSecondPersonRaw = swapToSecondPerson(resultRaw);
+        if(resultSecondPersonRaw && !resultSecondPersonRaw.trim().toLowerCase().startsWith('and')) {
+            resultSecondPersonRaw = "and " + resultSecondPersonRaw;
+        }
+
+        let resultSecondPersonLower = swapToSecondPerson(resultLower);
+        if(resultSecondPersonLower && !resultSecondPersonLower.trim().toLowerCase().startsWith('and')) {
+            resultSecondPersonLower = "and " + resultSecondPersonLower;
+        }
+
+        const h1 = `Discover ${toSmartTitleCase(thingValueRaw)} ${toSmartTitleCase("to")} ${toSmartTitleCase(baseVerbRaw)} Your ${toSmartTitleCase(whatClean)} ${toSmartTitleCase(resultSecondPersonRaw)}`; 
+        
+        const qHook = `If you are ${getArticle(whoLower).toLowerCase()} ${whoLower} interested in ${actionLower} your ${whatLower}, then I just put together this ${mechLower} that will show you ${thingLower} to ${verbLower} your ${whatLower} ${resultSecondPersonLower}. If that sounds like something you're interested in, then [CTA]`;
+
+        const h1El = document.getElementById('h1');
+        if(h1El) h1El.innerText = h1;
+        
+        const qHookEl = document.getElementById('qHook');
+        if(qHookEl) qHookEl.innerText = qHook;
+
+        // Checkmark Logic
+        const mechFilled = (document.getElementById('mechSelect').value !== "" && document.getElementById('mechSelect').value !== "other_custom") || (document.getElementById('mechSelect').value === "other_custom" && document.getElementById('mechCustom').value.trim() !== "");
+        const thingFilled = (document.getElementById('thingSelect').value !== "" && document.getElementById('thingSelect').value !== "other_custom") || (document.getElementById('thingSelect').value === "other_custom" && document.getElementById('thingCustom').value.trim() !== "");
+        const resultFilled = document.getElementById('result').value.trim() !== "";
+
+        const adCopyMark = document.getElementById('adCopyCheckmark');
+        if(adCopyMark) {
+            if(mechFilled && thingFilled && resultFilled) {
+                adCopyMark.classList.add('active');
+            } else {
+                adCopyMark.classList.remove('active');
+            }
+        }
+    }
+
+    function copyText(id) {
+        const text = document.getElementById(id).innerText;
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        textArea.style.position = "fixed";
+        textArea.style.left = "-9999px";
+        textArea.style.top = "0";
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        
+        try {
+            const successful = document.execCommand('copy');
+            if(successful) showToast("Copied!");
+            else showToast("Copy failed", true);
+        } catch (err) {
+            console.error('Fallback copy failed', err);
+            showToast("Copy error", true);
+        }
+        
+        document.body.removeChild(textArea);
+    }
+
+    function showToast(msg, isError) {
+        const t = document.getElementById("toast");
+        const checkIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+        const errorIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
+
+        t.innerHTML = (isError ? errorIcon : checkIcon) + `<span>${msg}</span>`;
+        if (isError) t.classList.add("error-toast");
+        else t.classList.remove("error-toast");
+        
+        t.classList.add("show");
+        setTimeout(() => {
+            t.classList.remove("show");
+            setTimeout(() => t.classList.remove("error-toast"), 400); 
+        }, 3000);
+    }
+
+    document.querySelectorAll('input, select').forEach(input => toggleCheckmark(input));
+    updateScripts();
+</script>
+</body>
+</html>
